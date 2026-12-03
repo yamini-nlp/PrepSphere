@@ -11,6 +11,7 @@ const rateLimiter = require("./middleware/rateLimiter");
 const { createBullBoard } = require("@bull-board/api");
 const { BullMQAdapter } = require("@bull-board/api/bullMQAdapter");
 const { ExpressAdapter } = require("@bull-board/express");
+require("./workers/aiWorker");
 
 const app = express();
 
