@@ -15,9 +15,10 @@ async function extractBuzzwords(jobDescription) {
                     content: jobDescription
                 }
             ],
-            model: "llama-3.3-70b-versatile",
+            model: "openai/gpt-oss-120b",
             temperature: 0.5,
-            max_tokens: 1024,
+            max_tokens: 2048,
+            reasoning_effort: "low",
         });
 
         const text = chatCompletion.choices[0]?.message?.content || "";
@@ -45,7 +46,8 @@ async function generateQuiz(content) {
                     content: content
                 }
             ],
-            model: "llama-3.3-70b-versatile",
+            model: "openai/gpt-oss-120b",
+            reasoning_effort: "low",
             response_format: { type: "json_object" },
             temperature: 0.7
         });
@@ -79,7 +81,8 @@ async function generateMockInterview(jobDescription) {
                     content: jobDescription
                 }
             ],
-            model: "llama-3.3-70b-versatile",
+            model: "openai/gpt-oss-120b",
+            reasoning_effort: "low",
             response_format: { type: "json_object" },
             temperature: 0.6
         });
@@ -130,8 +133,9 @@ async function generateRoadmap(jobRole) {
                     content: jobRole
                 }
             ],
-            model: "llama-3.3-70b-versatile",
+            model: "openai/gpt-oss-120b",
             temperature: 0.6,
+            reasoning_effort: "low",
             response_format: { type: "json_object" }
         });
 
@@ -144,4 +148,3 @@ async function generateRoadmap(jobRole) {
 }
 
 module.exports = { extractBuzzwords, generateQuiz, generateMockInterview, generateRoadmap };
-
