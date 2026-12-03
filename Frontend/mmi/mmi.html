@@ -93,8 +93,9 @@
                     headers: { 'Content-Type': 'application/json' },
                     body: JSON.stringify({
                         feature: 'interview',
-                        model: 'llama-3.3-70b-versatile',
+                        model: 'openai/gpt-oss-120b',
                         temperature: 0.6,
+                        reasoning_effort: 'low',
                         response_format: { type: 'json_object' },
                         messages: [
                             { role: 'system', content: 'You are a Senior Technical Recruiter. Based on the Job Description provided:\n1. Identify 5-7 core topics the candidate MUST prepare.\n2. Generate 10 challenging interview questions.\n3. Provide a concise, expert answer for each question.\nReturn ONLY a JSON object with this exact structure: { "topics": ["topic1", "topic2"], "interviews": [ {"question": "...", "answer": "..."} ] }' },
