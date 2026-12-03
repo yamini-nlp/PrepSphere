@@ -1,4 +1,11 @@
 require("dotenv").config();
+
+const adminPassword = process.env.ADMIN_PASSWORD;
+if (!adminPassword) {
+    console.error("ADMIN_PASSWORD is not set. Refusing to start.");
+    process.exit(1);
+}
+
 const express = require("express");
 const mongoose = require("mongoose");
 const cors = require("cors");
@@ -45,7 +52,6 @@ createBullBoard({
 
 app.use("/admin/queues", (req, res, next) => {
     const auth = req.headers.authorization;
-    const adminPassword = process.env.ADMIN_PASSWORD || "prepsphere-admin";
     const expected = "Basic " + Buffer.from("admin:" + adminPassword).toString("base64");
     if (!auth || auth !== expected) {
         res.setHeader("WWW-Authenticate", "Basic");
