@@ -607,9 +607,10 @@
                     headers: { 'Content-Type': 'application/json' },
                     body: JSON.stringify({
                     feature: 'buzzwords',
-                    model: 'llama-3.3-70b-versatile',
+                    model: 'openai/gpt-oss-120b',
                     temperature: 0.5,
-                    max_tokens: 1024,
+                    max_tokens: 2048,
+                    reasoning_effort: 'low',
                     messages: [
                     { role: 'system', content: 'You are an ATS expert. Extract 15 essential buzzwords/skills from the job description. Return ONLY a comma-separated list.' },
                     { role: 'user', content: jobDescription }
