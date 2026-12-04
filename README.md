@@ -1,8 +1,17 @@
+<div align="center">
+
 # PrepSphere
 
-A placement-preparation web app covering learning roadmaps, interview practice and job-application outreach, with LLM-backed generation features. It is also a small engineering study of two ways to integrate an LLM API: a direct synchronous proxy and a schema-validated asynchronous job queue.
+A placement-preparation web app covering learning roadmaps, interview practice and job-application outreach, with LLM-backed generation features.
+It is also a small engineering study of two ways to integrate an LLM API: a direct synchronous proxy and a schema-validated asynchronous job queue.
 
-[**Live demo**](https://prepsphere000146.vercel.app) · [**Source**](https://github.com/yamini-nlp/PrepSphere) · [Architecture](#architecture) · [Evaluation](#evaluation) · [Limitations](#limitations)
+<p>
+  <a href="https://prepsphere000146.vercel.app"><b>Live demo</b></a> ·
+  <a href="https://github.com/yamini-nlp/PrepSphere"><b>Source</b></a> ·
+  <a href="#architecture">Architecture</a> ·
+  <a href="#evaluation">Evaluation</a> ·
+  <a href="#limitations">Limitations</a>
+</p>
 
 ![Node.js](https://img.shields.io/badge/Node.js-Express_5-339933?style=flat-square&logo=node.js&logoColor=white)
 ![BullMQ](https://img.shields.io/badge/Queue-BullMQ_+_Redis-DC382D?style=flat-square&logo=redis&logoColor=white)
@@ -12,9 +21,11 @@ A placement-preparation web app covering learning roadmaps, interview practice a
 ![Vercel](https://img.shields.io/badge/Frontend-Vercel-000000?style=flat-square&logo=vercel&logoColor=white)
 ![License](https://img.shields.io/badge/License-MIT-blue?style=flat-square)
 
+</div>
+
 ---
 
-## Screenshots
+## 📸 Screenshots
 
 <p align="center">
   <img src="docs/pathfinder.png" alt="Pathfinder roadmap output" width="49%"/>
@@ -27,11 +38,11 @@ A placement-preparation web app covering learning roadmaps, interview practice a
 
 ---
 
-## Motivation
+## 💡 Motivation
 
 LLM APIs fail in ways that are easy to miss in development: output that parses as JSON but has the wrong shape, silent fallbacks when a request is rate limited, and failures that look identical to the caller. PrepSphere implements the same generation tasks through two integration paths, then measures schema conformance with an evaluation harness. Placement preparation is the application domain; the reliability comparison is the technical question.
 
-## Features
+## ✨ Features
 
 **Learning**
 - Curated roadmaps for technical, non-technical and conventional career tracks (static content).
@@ -48,10 +59,8 @@ LLM APIs fail in ways that are easy to miss in development: output that parses a
 - Resume and cover-letter builders with PDF export, each with an ATS keyword extractor that pulls 15 terms from a pasted job description.
 - **HireHub:** guidance and templates for cold emails, LinkedIn messages and post-rejection follow-ups (static content).
 
-**Progress**
-- A dashboard showing completion across four modules (resume, cover letter, quiz, MockMyInterview), stored in the browser's `localStorage`.
-
-## Architecture
+<a id="architecture"></a>
+## 🏗️ Architecture
 
 Two integration paths serve the same kind of task, so their behaviour can be compared directly.
 
@@ -83,7 +92,7 @@ flowchart LR
 
 Authentication (register and login) is served by the Express backend as plain routes, with bcrypt-hashed passwords and JWTs that expire after 7 days.
 
-## Engineering notes
+## 🛠️ Engineering notes
 
 - **Queues:** four BullMQ queues with per-queue retry/backoff and worker concurrency. A schema failure throws, which triggers a retry instead of storing a malformed result.
 - **Rate limiting:** Redis-backed, per client IP, per route (3–10 requests per minute depending on the endpoint). It fails open if Redis is unreachable.
@@ -91,7 +100,8 @@ Authentication (register and login) is served by the Express backend as plain ro
 - **Frontend:** plain HTML, CSS and JavaScript with no build step, deployed as static files with one serverless function.
 - **Model:** `openai/gpt-oss-120b` through the Groq API, with `reasoning_effort: "low"` and JSON mode where JSON is expected.
 
-## Evaluation
+<a id="evaluation"></a>
+## 📊 Evaluation
 
 `backend/eval/runEval.js` calls each of the four generation functions directly, using 5 fixed inputs repeated 6 times per feature (30 runs each, 120 in total), and validates every output against its Zod schema. The table is computed from the committed `backend/eval/results.json`.
 
@@ -109,7 +119,7 @@ Authentication (register and login) is served by the Express backend as plain ro
 - Generation functions are called directly, so the BullMQ retry path is not exercised.
 - These results were recorded on 2026-06-27 with `llama-3.3-70b-versatile`. The code now targets `openai/gpt-oss-120b`, so the harness should be re-run before treating the numbers as current.
 
-## Tech stack
+## 🧰 Tech stack
 
 | Layer | Technology |
 |---|---|
@@ -121,7 +131,7 @@ Authentication (register and login) is served by the Express backend as plain ro
 | Auth | bcryptjs, JSON Web Tokens |
 | LLM | Groq API, `openai/gpt-oss-120b` |
 
-## Project structure
+## 📁 Project structure
 
 ```
 PrepSphere/
@@ -144,7 +154,7 @@ PrepSphere/
     └── index.html, login.html, register.html, vercel.json
 ```
 
-## Getting started
+## 🚀 Getting started
 
 **Prerequisites:** Node.js 20.19 or later (required by Mongoose 9), a MongoDB connection string, a Groq API key and a Redis instance (Upstash or local).
 
@@ -179,7 +189,7 @@ npx vercel dev
 
 `vercel dev` serves the static pages and the `/api/groq` function; set `GROQ_API_KEY` in its environment as well. To run the evaluation harness: `cd backend && npm run eval`.
 
-## API overview
+## 🔌 API overview
 
 | Method | Endpoint | Purpose | Limit |
 |---|---|---|---|
@@ -190,7 +200,8 @@ npx vercel dev
 | POST | `/api/generate-quiz` | Enqueue quiz generation | 8 / min |
 | GET | `/api/jobs/:jobId` | Poll job status and result | None |
 
-## Limitations
+<a id="limitations"></a>
+## ⚠️ Limitations
 
 - Only the Pathfinder roadmap is served from the validated queue in the live app. The interview, quiz and keyword features still use the unvalidated proxy.
 - The generation endpoints are public and protected only by per-IP rate limits. `authMiddleware.js` exists but is not applied to any route.
@@ -201,18 +212,10 @@ npx vercel dev
 - Roadmap tracks, round-preparation pages, HireHub and PrepMaster are static content, and PrepMaster is not maintained dynamically.
 - Plain-text input only (no PDF or document upload); English only; no automated test suite beyond the evaluation harness.
 
-## Roadmap
+---
 
-- Re-throw typed errors from `aiService.js` so provider errors, rate limits and schema mismatches can be told apart.
-- Move the interview, quiz and keyword features to Path B and re-run the evaluation against the current model.
-- Apply authentication to generation routes and attach `userId` to jobs.
-- Extend evaluation to semantic quality, and exercise the retry path.
-- Add PDF resume parsing and server-side progress tracking.
-
-## Author
+<div align="center"> 
 
 Built by **Yamini G** · [GitHub @yamini-nlp](https://github.com/yamini-nlp)
 
-## License
-
-Released under the [MIT License](LICENSE).
+</div>
