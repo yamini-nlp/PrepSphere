@@ -1,223 +1,160 @@
-# 🎯 PrepSphere
+# PrepSphere
 
-**Full-stack AI placement preparation platform** — role-aligned learning roadmaps, AI interview prep, and outreach guidance — built as a controlled comparison of two LLM-integration reliability strategies: a direct synchronous proxy versus a schema-validated async job queue.
+A placement-preparation web app covering learning roadmaps, interview practice and job-application outreach, with LLM-backed generation features. It is also a small engineering study of two ways to integrate an LLM API: a direct synchronous proxy and a schema-validated asynchronous job queue.
 
-**Live Demo:** https://prepsphere000146.vercel.app
+[**Live demo**](https://prepsphere000146.vercel.app) · [**Source**](https://github.com/yamini-nlp/PrepSphere) · [Architecture](#architecture) · [Evaluation](#evaluation) · [Limitations](#limitations)
 
-**Repository:** https://github.com/yamini-nlp/PrepSphere
-
-![Node.js](https://img.shields.io/badge/Node.js-Express-339933?style=flat-square&logo=node.js&logoColor=white)
-![LLM](https://img.shields.io/badge/LLM-Llama%203.3%2070B%20%7C%20Groq-orange?style=flat-square)
-![Queue](https://img.shields.io/badge/Queue-BullMQ%20%7C%20Redis-DC382D?style=flat-square&logo=redis&logoColor=white)
-![Database](https://img.shields.io/badge/Database-MongoDB-47A248?style=flat-square&logo=mongodb&logoColor=white)
-![Validation](https://img.shields.io/badge/Validation-Zod-3068B7?style=flat-square)
-![Frontend](https://img.shields.io/badge/Frontend-Vercel-000000?style=flat-square&logo=vercel&logoColor=white)
-![Backend](https://img.shields.io/badge/Backend-Render-46E3B7?style=flat-square&logo=render&logoColor=black)
-![License](https://img.shields.io/badge/License-CC%20BY%204.0-lightgrey?style=flat-square)
+![Node.js](https://img.shields.io/badge/Node.js-Express_5-339933?style=flat-square&logo=node.js&logoColor=white)
+![BullMQ](https://img.shields.io/badge/Queue-BullMQ_+_Redis-DC382D?style=flat-square&logo=redis&logoColor=white)
+![MongoDB](https://img.shields.io/badge/Database-MongoDB-47A248?style=flat-square&logo=mongodb&logoColor=white)
+![Zod](https://img.shields.io/badge/Validation-Zod-3068B7?style=flat-square)
+![Groq](https://img.shields.io/badge/LLM-Groq_API-F55036?style=flat-square)
+![Vercel](https://img.shields.io/badge/Frontend-Vercel-000000?style=flat-square&logo=vercel&logoColor=white)
+![License](https://img.shields.io/badge/License-MIT-blue?style=flat-square)
 
 ---
 
-## 💡 Motivation
+## Screenshots
 
-LLM APIs fail in ways that are easy to miss in development and expensive to discover in production: malformed output that passes JSON parsing, silent fallbacks on rate limits, and schema drift between model versions. Most application code collapses all of these into a single undifferentiated error. This project was built specifically to study that problem — implementing two integration strategies for the same generation tasks, measuring schema conformance across 120 evaluation runs, and identifying a latent observability gap where a real failure was entirely invisible to the caller. The platform — placement preparation — is the deployment context; the reliability comparison is the research question.
-
----
-
-## 🧭 Overview
-
-PrepSphere is a placement-preparation platform covering three stages of job-seeking — learning, interview practice, and application outreach — built as a Vanilla JS frontend on Vercel with a separate Node.js/Express backend on Render.
-
-The project implements **two parallel integration strategies** for the same underlying problem (an LLM API call that can fail, return malformed output, or run long), rather than a single pipeline:
-
-1. A **direct, synchronous proxy** to the Groq API (`Frontend/api/groq.js`) — used by MockMyInterview, the AI MCQ Generator, resume generation, cover letter generation, and the resume/cover-letter buzzword extractor.
-2. An **asynchronous job-queue backend** (Express + BullMQ + MongoDB on Render), built with retry logic and Zod output validation. Of its four generation queues, one — the custom-role roadmap generator ("Pathfinder") — is live and called directly from the frontend; the other three (buzzwords, mock interview, quiz) are implemented and independently verified working, but not yet wired to any page. Auth (register/login) also runs through this backend, as plain Express routes with no queue involved.
-
-This split is documented rather than hidden: the [Architecture](#️-architecture-two-reliability-strategies) and [Limitations](#️-limitations) sections describe exactly which path serves which feature today.
+<p align="center">
+  <img src="docs/pathfinder.png" alt="Pathfinder roadmap output" width="49%"/>
+  <img src="docs/mock%20my%20interview.png" alt="MockMyInterview topics and questions" width="49%"/>
+</p>
+<p align="center">
+  <img src="docs/mcq%20generator.png" alt="AI quiz generator" width="49%"/>
+</p>
+<p align="center"><sub>Pathfinder roadmap (async queue) · MockMyInterview · Quiz generator</sub></p>
 
 ---
 
-## 🎯 Problem Statement
+## Motivation
 
-Placement preparation is typically fragmented across separate tools — a learning-roadmap site, a resume editor, an interview question bank, an outreach template generator — each requiring its own context and login. PrepSphere consolidates the learning, practice, and outreach stages into one application, using LLM generation tailored to a specific target role or job description rather than static, generic content.
+LLM APIs fail in ways that are easy to miss in development: output that parses as JSON but has the wrong shape, silent fallbacks when a request is rate limited, and failures that look identical to the caller. PrepSphere implements the same generation tasks through two integration paths, then measures schema conformance with an evaluation harness. Placement preparation is the application domain; the reliability comparison is the technical question.
 
----
+## Features
 
-## 🧩 What It Does
+**Learning**
+- Curated roadmaps for technical, non-technical and conventional career tracks (static content).
+- **Pathfinder:** generates a roadmap for any free-text role, with ordered steps, resources, practice tasks and project ideas. Runs on the async queue.
+- A guided three-phase flow (Foundation, Preparation, Apply) that links the modules together.
 
-PrepSphere covers three stages of job-seeking in one application:
+**Interview practice**
+- **MockMyInterview:** paste a job description to get 5–7 focus topics and 10 questions with model answers.
+- **AI quiz generator:** paste any text to get a 10-question multiple-choice quiz.
+- **MockIt:** round-specific preparation pages for Group Discussion, Aptitude, Technical, HR and JAM (static content).
+- **PrepMaster:** company-wise preparation material for 30+ companies and assessment platforms, linked from Google Drive.
 
-**Learning & Orientation**
-The Roadmap module offers curated, static learning content for three fixed tracks — tech, non-tech, and conventional — plus **Pathfinder** (`/roadmap/pathfinder.html`), a free-text generator for any other target role. Pathfinder is the one AI feature currently running on Path B end-to-end: it `POST`s to `/api/roadmap`, receives a `jobId`, and polls `/api/jobs/:jobId` until the BullMQ worker returns a Zod-validated roadmap of ordered steps, topics, curated resources, and project ideas. Resume and cover letter generation follow the Path A pattern instead — role or JD in, structured content out via the Groq proxy — and each of those two pages also includes a buzzword/ATS-keyword extractor (same proxy) that pulls 15 key terms out of a pasted job description.
+**Applications**
+- Resume and cover-letter builders with PDF export, each with an ATS keyword extractor that pulls 15 terms from a pasted job description.
+- **HireHub:** guidance and templates for cold emails, LinkedIn messages and post-rejection follow-ups (static content).
 
-**Interview Practice**
-MockIt is a preparation hub whose guided flow leads into round-specific pages for Group Discussion, Aptitude, Technical, HR, and JAM rounds — each with curated content, strategies, and examples. Two AI-powered modules sit alongside it: MockMyInterview (`/mmi/`) takes a job description and generates 5–7 core preparation topics plus 10 interview questions with expert answers; the AI MCQ Generator (`/quiz/`) takes any text and produces a 10-question multiple-choice quiz with indexed answers. Both call `llama-3.3-70b-versatile` via the Vercel serverless proxy (Path A). PrepMaster (`/prepmaster/`) provides targeted preparation notes for a curated set of companies — this is static reference content, not a dynamically generated dataset.
+**Progress**
+- A dashboard showing completion across four modules (resume, cover letter, quiz, MockMyInterview), stored in the browser's `localStorage`.
 
-**Outreach Guidance**
-HireHub (`/hirehub/`) covers the application execution stage. It explains cold emailing, LinkedIn direct messaging, and post-rejection follow-up strategies, with sample templates and pro tips for each. This is curated static guidance, not AI generation.
+## Architecture
 
-**Progress Tracking**
-A Dashboard page (`/dashboard/`) shows a completion ring across four modules (resume, cover letter, quiz, MMI), driven entirely by `localStorage` flags set as each page is completed. This is a per-browser convenience indicator, not a server-persisted or cross-device progress record.
+Two integration paths serve the same kind of task, so their behaviour can be compared directly.
 
----
-
-## 🏗️ Architecture: Two Reliability Strategies
-
-The core design choice is implementing both strategies — not picking one — so their behaviour under the same failure conditions can be directly compared.
-
-### Path A — Direct Proxy (live path for most AI generation today)
-
-```
-Browser → fetch('/api/groq') → Vercel serverless function → Groq API → JSON returned synchronously
-```
-
-No persistence. No retry. No schema validation. If the model returns syntactically valid JSON with a mismatched shape, it reaches the frontend unchanged. This path currently serves MockMyInterview, the AI MCQ Generator, resume generation, cover letter generation, and the buzzword extractor.
-
-### Path B — Async Job Queue (implemented; live for auth and one of four generation queues)
-
-```
-Browser → POST /api/{feature} → Express (Render) → BullMQ queue → aiWorker.js → Zod validation → MongoDB Job document
-                                                                         ↑
-                                                               retry/backoff on validation failure
+```mermaid
+flowchart LR
+    B[Browser]
+    subgraph A["Path A: direct proxy"]
+        P[Vercel serverless<br/>api/groq.js]
+    end
+    subgraph Bp["Path B: async queue"]
+        E[Express on Render] --> Q[BullMQ queues<br/>Upstash Redis]
+        Q --> W[Worker]
+        W -->|Zod validation| M[(MongoDB<br/>Job, 1 h TTL)]
+    end
+    G[Groq API]
+    B -->|POST /api/groq| P --> G
+    B -->|POST, returns 202 + jobId| E
+    B -.->|poll GET /api/jobs/:id| E
+    W --> G
 ```
 
-A `POST` returns `202 Accepted` with a `jobId`. `workers/aiWorker.js` consumes all four queues, validates output against a Zod schema before marking a job complete, and triggers BullMQ's retry policy on failure rather than persisting a malformed result. `GET /api/jobs/:jobId` exposes job status for polling. The queue infrastructure has been independently exercised and works correctly for all four queues, but only two routes are currently called from the frontend: `/api/auth/*` (login/register — no queue) and `/api/roadmap` + `/api/jobs/:jobId` (the Pathfinder custom-role generator). `/api/generate-buzzwords`, `/api/mock-interview`, and `/api/generate-quiz` are implemented and covered by the evaluation harness, but no frontend page currently calls them.
-
-**Why both exist:** Path A is simpler and lower-latency; Path B adds retry, persistence, and runtime schema enforcement. The comparison is the point, and Pathfinder's roadmap generator is the first feature to have completed the migration described in [Future Work](#-future-work).
-
----
-
-## 🧠 LLM Output Validation
-
-The four generation functions in `backend/aiService.js` — `generateRoadmap`, `generateQuiz`, `generateMockInterview`, `extractBuzzwords` — call Groq with `response_format: { type: "json_object" }` where applicable (all except `extractBuzzwords`, which requests a comma-separated string, not JSON). This guarantees syntactically valid JSON but not field-level correctness.
-
-Path B validates every response against a Zod schema before persistence. Four schemas are defined in `backend/schemas.js`:
-
-```js
-const QuizSchema = z.array(
-  z.object({
-    question: z.string(),
-    options: z.array(z.string()).length(4),
-    answer: z.number().int().min(0).max(3),
-  })
-);
-```
-
-A failed validation throws, which triggers BullMQ's retry policy rather than persisting a malformed result. Path A has no schema validation — the parsed response is returned to the page as-is.
-
----
-
-## 📊 Evaluation & Findings
-
-`backend/eval/runEval.js` runs each of the four generation functions against 5 fixed sample inputs, 6 times each — 30 runs per feature, 120 total — and validates every result against its Zod schema. Results are logged to `backend/eval/results.json`. The numbers below were reproduced directly from the committed `results.json`.
-
-| Feature | Runs | Passed | Pass Rate |
-|---|---|---|---|
-| 🗺️ Roadmap | 30 | 30 | 100.0% |
-| 🏷️ Buzzwords | 30 | 30 | 100.0% |
-| 🎤 Interview | 30 | 30 | 100.0% |
-| 📝 Quiz | 30 | 29 | 96.7% |
-
-**🔍 Finding:** The single quiz failure raised `ZodError: expected array, received null` — meaning `generateQuiz()` returned its generic fallback (`null`) rather than propagating the underlying error. This exposed a structural problem: all four functions in `aiService.js` wrap their Groq calls in a `try/catch` that logs to console and returns a typed fallback rather than re-throwing. As a result, a transient API error, a rate limit, and a schema mismatch are indistinguishable to the caller — they all surface as the same fallback. This was not assumed; it was discovered through the evaluation harness. It is documented as a known observability gap and is the first item in [Future Work](#-future-work).
-
-**Scope:** schema conformance only, measured by calling the generation functions directly. Semantic quality, relevance, and factual correctness of generated content are not measured, and these runs do not exercise the BullMQ retry path itself (a first-attempt pass counts as a pass regardless of what a retry would have done).
-
----
-
-## ⚙️ Key Design Decisions
-
-| Component | Choice | Rationale |
+| | Path A: direct proxy | Path B: async queue |
 |---|---|---|
-| 🤖 LLM | `llama-3.3-70b-versatile` via Groq | Low-latency inference compatible with synchronous Path A requests |
-| 📬 Queue | BullMQ + Upstash Redis | Retry/backoff without managing dedicated queue infrastructure |
-| 🗄️ Database | MongoDB Atlas + Mongoose | Schema flexibility across heterogeneous generation outputs; backs Path B `Job` collection with 1-hour TTL |
-| ✅ Validation | Zod (Path B only) | Runtime enforcement of expected output shape before persistence |
-| 🔐 Auth | JWT, stateless | No server-side session store required |
-| 🌐 Frontend | Vanilla JS, no build step | Zero pipeline; direct static deployment to Vercel |
+| Flow | Browser → serverless function → Groq → response | Browser → Express → BullMQ → worker → Groq → Zod → MongoDB |
+| Retry | None | Exponential backoff, 3–5 attempts per queue |
+| Output validation | None; parsed JSON is returned as-is | Zod schema checked before a job is marked complete |
+| Persistence | None | `Job` documents with a one-hour TTL |
+| Used by | MockMyInterview, quiz, ATS keyword extractor | Pathfinder roadmap (live); buzzword, interview and quiz queues (implemented, not yet called by any page) |
 
----
+Authentication (register and login) is served by the Express backend as plain routes, with bcrypt-hashed passwords and JWTs that expire after 7 days.
 
-## 🛠️ Tech Stack
+## Engineering notes
+
+- **Queues:** four BullMQ queues with per-queue retry/backoff and worker concurrency. A schema failure throws, which triggers a retry instead of storing a malformed result.
+- **Rate limiting:** Redis-backed, per client IP, per route (3–10 requests per minute depending on the endpoint). It fails open if Redis is unreachable.
+- **Observability:** Bull Board is mounted at `/admin/queues` behind HTTP basic auth.
+- **Frontend:** plain HTML, CSS and JavaScript with no build step, deployed as static files with one serverless function.
+- **Model:** `openai/gpt-oss-120b` through the Groq API, with `reasoning_effort: "low"` and JSON mode where JSON is expected.
+
+## Evaluation
+
+`backend/eval/runEval.js` calls each of the four generation functions directly, using 5 fixed inputs repeated 6 times per feature (30 runs each, 120 in total), and validates every output against its Zod schema. The table is computed from the committed `backend/eval/results.json`.
+
+| Feature | Runs | Passed | Pass rate | Mean latency |
+|---|---|---|---|---|
+| Roadmap | 30 | 30 | 100% | 4.8 s |
+| Buzzwords | 30 | 30 | 100% | 1.0 s |
+| Interview | 30 | 30 | 100% | 5.1 s |
+| Quiz | 30 | 29 | 96.7% | 3.9 s |
+
+**Finding.** The single failure was a `ZodError` (`expected array, received null`). Each function in `aiService.js` catches errors and returns a fallback value rather than re-throwing, so a provider error, a rate limit and a malformed response all reach the caller looking the same. The harness surfaced this observability gap; it is the first item under [Roadmap](#roadmap).
+
+**Scope.**
+- Schema conformance only. Semantic quality and factual accuracy are not measured.
+- Generation functions are called directly, so the BullMQ retry path is not exercised.
+- These results were recorded on 2026-06-27 with `llama-3.3-70b-versatile`. The code now targets `openai/gpt-oss-120b`, so the harness should be re-run before treating the numbers as current.
+
+## Tech stack
 
 | Layer | Technology |
 |---|---|
-| Frontend | HTML5, CSS3, Vanilla JavaScript |
-| AI proxy (Path A) | Vercel serverless function (`api/groq.js`) |
-| Backend (Path B) | Node.js, Express — deployed on Render |
-| LLM | Groq API, `llama-3.3-70b-versatile` |
-| Schema validation | Zod |
-| Queue | BullMQ, Upstash Redis |
-| Database | MongoDB Atlas, Mongoose |
-| Auth | JWT (jsonwebtoken) |
+| Frontend | HTML5, CSS3, vanilla JavaScript, html2pdf.js |
+| Proxy (Path A) | Vercel serverless function |
+| Backend (Path B) | Node.js, Express 5, BullMQ, Upstash Redis |
+| Data | MongoDB Atlas, Mongoose |
+| Validation | Zod |
+| Auth | bcryptjs, JSON Web Tokens |
+| LLM | Groq API, `openai/gpt-oss-120b` |
 
-`backend/package.json` also lists `passport`, `passport-google-oauth20`, `express-session`, and `@google/generative-ai` as dependencies. A Google OAuth strategy exists at `backend/passport.js`, but `server.js` never calls `passport.initialize()`, never mounts a session, and has no `/api/auth/google` route — so this is unused, not a working sign-in option. `express-session` and `@google/generative-ai` are not imported anywhere in the codebase.
-
----
-
-## 📁 Repository Structure
+## Project structure
 
 ```
 PrepSphere/
 ├── backend/
-│   ├── server.js               # Express app: route mounting, CORS, error handling
-│   ├── aiService.js            # 4 generation functions: roadmap, quiz, interview, buzzwords
-│   ├── schemas.js              # Zod schemas: RoadmapSchema, QuizSchema, InterviewSchema, BuzzwordsSchema
-│   ├── passport.js             # Google OAuth2 strategy — defined but not wired into server.js
-│   ├── workers/
-│   │   └── aiWorker.js         # BullMQ worker — consumes all four queues
-│   ├── queues/
-│   │   ├── index.js            # Queue definitions (attempts/backoff per queue)
-│   │   └── redisConnection.js
-│   ├── routes/
-│   │   ├── auth.js             # POST /api/auth/register, /login
-│   │   └── jobs.js             # GET /api/jobs/:jobId
-│   ├── middleware/
-│   │   ├── authMiddleware.js   # JWT verification — defined but not applied to any route
-│   │   └── rateLimiter.js      # Redis-backed, per-route limits
-│   ├── models/
-│   │   ├── User.js
-│   │   └── Job.js              # TTL index, 1-hour expiry
-│   └── eval/
-│       ├── runEval.js          # 120-run schema-conformance harness
-│       └── results.json        # Latest run output
-├── Frontend/
-│   ├── api/
-│   │   ├── groq.js             # Direct Groq proxy (Path A)
-│   │   └── schemas.js          # Zod schemas (reference copy; not imported by groq.js)
-│   ├── js/config.js            # API_BASE_URL (env-aware)
-│   ├── index.html              # Landing page
-│   ├── exp/, Phase1/, phase1_transition/, phase2/, phase2_transition/, phase3/, tq/
-│   │                            # Static, linked "journey" pages that frame the guided
-│   │                            # multi-step flow between modules — no API calls
-│   ├── roadmap/                # tech.html, nontech.html, conventional.html (static), pathfinder.html (AI, Path B)
-│   ├── mmi/                    # AI: job-description → topics + 10 Q&A (Path A)
-│   ├── intervyu/                # Static interview-round intro page
-│   ├── quiz/                   # AI: text → 10-question MCQ (Path A)
-│   ├── mcqs/                   # Static MCQ-round intro page (precedes quiz/)
-│   ├── MockIt/                 # Hub → round-specific prep pages
-│   ├── gd/ hr/ technical/ aptitude/ Jam/   # Static round prep content
-│   ├── hirehub/                # Static outreach guidance: coldmail, dm, afterrej
-│   ├── prepmaster/             # Static company prep notes
-│   ├── resume/ coverletter/    # AI generation + buzzword extractor (Path A)
-│   ├── dashboard/               # localStorage-based completion tracker (client-only)
-│   ├── css/, shared/            # Shared stylesheets
-│   ├── login.html register.html
-│   └── vercel.json
-├── LICENSE
-└── README.md
+│   ├── server.js            Express app, routes, CORS, Bull Board
+│   ├── aiService.js         Four generation functions
+│   ├── schemas.js           Zod schemas for each feature
+│   ├── workers/aiWorker.js  BullMQ worker for all queues
+│   ├── queues/              Queue definitions, Redis connection
+│   ├── routes/              auth.js, jobs.js
+│   ├── middleware/          rateLimiter.js, authMiddleware.js
+│   ├── models/              User.js, Job.js
+│   └── eval/                runEval.js, results.json
+├── docs/                    README screenshots
+└── Frontend/
+    ├── api/groq.js          Serverless Groq proxy (Path A)
+    ├── js/config.js         API base URL (local vs. deployed)
+    ├── roadmap/ mmi/ quiz/ resume/ coverletter/ dashboard/ prepmaster/ hirehub/
+    ├── MockIt/ gd/ hr/ technical/ aptitude/ Jam/
+    └── index.html, login.html, register.html, vercel.json
 ```
 
----
+## Getting started
 
-## 🚀 Local Setup
-
-**Prerequisites:** Node.js 18+, MongoDB Atlas URI, Groq API key, Upstash Redis instance.
+**Prerequisites:** Node.js 20.19 or later (required by Mongoose 9), a MongoDB connection string, a Groq API key and a Redis instance (Upstash or local).
 
 ```bash
 git clone https://github.com/yamini-nlp/PrepSphere.git
-cd PrepSphere/backend && npm install
+cd PrepSphere/backend
+npm install
 ```
 
-`backend/.env`:
+Create `backend/.env`:
 
 ```
 MONGO_URI=your_mongodb_connection_string
@@ -227,68 +164,55 @@ REDIS_URL=rediss://default:your_password@your-host.upstash.io:6379
 ADMIN_PASSWORD=your_bull_board_password
 ```
 
-> ⚠️ Use `rediss://` (TLS), not `redis://` — Upstash rejects plain connections.
+Use `rediss://` (TLS) for Upstash. `ADMIN_PASSWORD` is required: the server exits at startup if it is not set.
 
 ```bash
-# Terminal 1 — API server
-node server.js
-
-# Terminal 2 — Queue worker
-node workers/aiWorker.js
+npm start
 ```
 
-API: `http://localhost:5000` · Bull Board: `http://localhost:5000/admin/queues`
+`npm start` runs the API on port 5000 and starts the queue workers in the same process. Then, in another terminal:
 
 ```bash
-# Frontend
-cd ../Frontend && python -m http.server 5000
-
-# Run evaluation harness
-cd backend && node eval/runEval.js
-# Writes eval/results.json and prints pass-rate summary
+cd ../Frontend
+npx vercel dev
 ```
 
----
+`vercel dev` serves the static pages and the `/api/groq` function; set `GROQ_API_KEY` in its environment as well. To run the evaluation harness: `cd backend && npm run eval`.
 
-## 🔒 Security
+## API overview
 
-- `.env` excluded from version control via `backend/.gitignore`.
-- The Express backend (Path B) restricts CORS to an explicit allow-list (`localhost`, `*.vercel.app`, `*.github.io`) — no wildcard. The Vercel serverless Groq proxy (Path A) sets `Access-Control-Allow-Origin: *`, since it holds no session state and only forwards a prompt payload to Groq — this is a deliberate difference between the two paths, not an oversight, but it is a wildcard and should be tightened if the proxy is ever extended to carry user-identifying data.
-- Groq API key never reaches the browser: Path A's key lives in Vercel's serverless environment; Path B's lives in Render's — neither is shipped in frontend JavaScript.
-- `authMiddleware.js` (JWT verification) is not currently applied to any route. The four generation endpoints (`/api/roadmap`, `/api/generate-buzzwords`, `/api/mock-interview`, `/api/generate-quiz`) are reachable by anyone within the Redis-backed per-IP rate limit; the only access control in front of them today is that rate limit.
-- `/api/jobs/:jobId` performs an optional JWT check and compares the token's user ID against the job's `userId` field — but `server.js` creates every job without a `userId`, so this ownership check currently has no effect: anyone who knows a `jobId` can read that job's result.
+| Method | Endpoint | Purpose | Limit |
+|---|---|---|---|
+| POST | `/api/auth/register`, `/api/auth/login` | Create account, sign in | None |
+| POST | `/api/roadmap` | Enqueue roadmap job, returns `202` + `jobId` | 3 / min |
+| POST | `/api/generate-buzzwords` | Enqueue keyword extraction | 10 / min |
+| POST | `/api/mock-interview` | Enqueue interview prep | 5 / min |
+| POST | `/api/generate-quiz` | Enqueue quiz generation | 8 / min |
+| GET | `/api/jobs/:jobId` | Poll job status and result | None |
 
----
+## Limitations
 
-## ⚠️ Limitations
+- Only the Pathfinder roadmap is served from the validated queue in the live app. The interview, quiz and keyword features still use the unvalidated proxy.
+- The generation endpoints are public and protected only by per-IP rate limits. `authMiddleware.js` exists but is not applied to any route.
+- Jobs are created without a `userId`, so the ownership check in `/api/jobs/:jobId` does not take effect; anyone with a job ID can read that job.
+- The serverless proxy sets `Access-Control-Allow-Origin: *`. It holds no user data, but this should be tightened if that changes.
+- Google OAuth code (`passport.js`) and its dependencies are present but not wired into the server.
+- Dashboard progress is per-browser (`localStorage`); there is no server-side progress record.
+- Roadmap tracks, round-preparation pages, HireHub and PrepMaster are static content, and PrepMaster is not maintained dynamically.
+- Plain-text input only (no PDF or document upload); English only; no automated test suite beyond the evaluation harness.
 
-- **Path B serves live generation only for one of four queues.** The Pathfinder custom-role roadmap generator runs end-to-end on the retry-backed, schema-validated queue. The buzzword, mock-interview, and quiz queues are implemented and independently verified, but no frontend page currently calls them — those three features still run on the unvalidated Path A proxy.
-- **Error-swallowing in `aiService.js`.** All four generation functions return a typed fallback on failure rather than re-throwing. Provider errors, rate limits, and schema mismatches are indistinguishable to the caller. Identified through the evaluation harness.
-- **Schema conformance only.** The evaluation harness does not measure semantic quality, relevance, or factual correctness of generated content.
-- **HireHub and round prep pages are static.** Cold email, DM, after-rejection templates and the GD/HR/Technical/Aptitude/JAM pages are curated static content — not AI-generated.
-- **PrepMaster company list is static.** Reference content for a curated set of companies; not dynamically maintained.
-- **Plain-text input only.** No PDF parsing or document upload for resume or job description fields.
-- **Progress tracking is local-only.** The dashboard's completion indicator is stored in `localStorage`; it does not sync across devices or survive a cleared browser, and there is no server-side record of a user's preparation progress.
-- **Unused Google OAuth code.** `passport.js` and its dependencies are present in the repo but not wired into the running server (see Tech Stack).
-- **English only.**
+## Roadmap
 
----
+- Re-throw typed errors from `aiService.js` so provider errors, rate limits and schema mismatches can be told apart.
+- Move the interview, quiz and keyword features to Path B and re-run the evaluation against the current model.
+- Apply authentication to generation routes and attach `userId` to jobs.
+- Extend evaluation to semantic quality, and exercise the retry path.
+- Add PDF resume parsing and server-side progress tracking.
 
-## 🔭 Future Work
+## Author
 
-- Re-throw structured error objects from `aiService.js` so evaluation runs can distinguish provider errors, rate limits, and schema mismatches.
-- Extend the Path A → Path B migration to the remaining three generation features (buzzwords, mock interview, quiz); roadmap generation has already completed this migration via Pathfinder.
-- Set a `userId` on job creation (or remove the dead ownership check) so `/api/jobs/:jobId` access control does what its code implies.
-- Apply `authMiddleware.js` to the generation routes, or explicitly document them as intentionally public and rate-limited.
-- Either wire up the Google OAuth strategy in `passport.js` or remove it and its unused dependencies.
-- Extend evaluation beyond schema conformance to semantic quality assessment.
-- Add PDF resume parsing with structured extraction.
-- Replace `localStorage`-based dashboard tracking with server-side, cross-device progress persistence.
+Built by **Yamini G** · [GitHub @yamini-nlp](https://github.com/yamini-nlp)
 
----
+## License
 
-<div align="center">
-
-*Built by [Yamini G](https://github.com/yamini-nlp)*
-
-</div>
+Released under the [MIT License](LICENSE).
