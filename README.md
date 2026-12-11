@@ -214,8 +214,8 @@ npx vercel dev
 
 ---
 
-<div align="center"> 
-
-Built by **Yamini G** · [GitHub @yamini-nlp](https://github.com/yamini-nlp)
-
+<div align="center">
+ 
+Built by [Yamini G](https://github.com/yamini-nlp)
+ 
 </div>
